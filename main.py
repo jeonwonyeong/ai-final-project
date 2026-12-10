@@ -9,6 +9,7 @@
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
 import csv
+import re
 
 import config
 
@@ -34,6 +35,9 @@ def 정제(행들, 설정):
         if 원값 is None or 원값.strip() == "":
             버림["수치가 비어 있음"] += 1
             continue
+
+        if 설정["이름"] == "가계부" and re.fullmatch(r"[0-9]{1,3}(?:,[0-9]{3})+", 원값.strip()):
+            원값 = 원값.replace(",", "")
 
         try:
             값 = int(원값)
