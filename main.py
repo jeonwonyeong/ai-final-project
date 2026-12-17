@@ -8,6 +8,7 @@
     이 코드는 어딘가 고장나 있습니다. 어디가 왜 고장났는지 찾는 것이
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
+import argparse
 import csv
 import re
 
@@ -93,6 +94,9 @@ def 분석하고_출력하기(남김, 설정):
 
 
 def main():
+    파서 = argparse.ArgumentParser(description="CSV 기록을 분류별로 분석합니다.")
+    파서.add_argument("--find", metavar="분류", type=str.strip, help="분류 이름으로 검색 (예: 식비)")
+    옵션 = 파서.parse_args()
     설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
 
@@ -104,6 +108,14 @@ def main():
     print("버린 행 수: %d  (%s)" % (
         sum(버림.values()),
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
+
+    if 옵션.find is not None:
+        분류들 = sorted(묶기(남김))
+        if 옵션.find not in 분류들:
+            print("일치하는 분류가 없습니다. 검색 가능:", ", ".join(분류들) or "없음")
+            return
+        남김 = [행 for 행 in 남김 if 행[1] == 옵션.find]
+        print("검색 결과: %s (%d건)" % (옵션.find, len(남김)))
 
     분석하고_출력하기(남김, 설정)
 
