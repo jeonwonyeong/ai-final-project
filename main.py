@@ -2,15 +2,15 @@
 """기록 CSV 를 읽어 분류별로 묶어 보는 프로그램.
 
 실행
-    python3 main.py
-
-주의
-    이 코드는 어딘가 고장나 있습니다. 어디가 왜 고장났는지 찾는 것이
-    13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
+    python main.py
+    python main.py --find 식비
+    python main.py --monthly
+    python main.py --find 식비 --monthly
 """
 import argparse
 import csv
 import re
+from datetime import date
 
 import config
 
@@ -93,9 +93,31 @@ def 분석하고_출력하기(남김, 설정):
         print("전체 평균: 분석할 행이 없습니다")
 
 
+def 월별_비교(남김, 단위):
+    """유효한 날짜의 거래를 연월 순서로 비교한다."""
+    월별 = []
+    for 날짜, 분류, 값 in 남김:
+        try:
+            연월 = date.fromisoformat(날짜 or "").strftime("%Y-%m")
+        except ValueError:
+            continue
+        월별.append((날짜, 연월, 값))
+
+    print("\n[월별 비교]  단위: %s" % 단위)
+    if len(월별) < len(남김):
+        print("날짜 오류로 월별 비교에서 제외: %d건" % (len(남김) - len(월별)))
+    if not 월별:
+        print("비교할 거래가 없습니다.")
+        return
+    print("연월        건수          합계       건당 평균")
+    for 연월, (합계, 건수, 최대) in sorted(묶기(월별).items()):
+        print(f"{연월}   {건수:4}   {합계:12,}   {합계 / 건수:12,.1f}")
+
+
 def main():
     파서 = argparse.ArgumentParser(description="CSV 기록을 분류별로 분석합니다.")
     파서.add_argument("--find", metavar="분류", type=str.strip, help="분류 이름으로 검색 (예: 식비)")
+    파서.add_argument("--monthly", action="store_true", help="월별 건수, 합계, 건당 평균 비교")
     옵션 = 파서.parse_args()
     설정 = config.설정()
     print("=== %s 분석 ===" % 설정["이름"])
@@ -117,7 +139,10 @@ def main():
         남김 = [행 for 행 in 남김 if 행[1] == 옵션.find]
         print("검색 결과: %s (%d건)" % (옵션.find, len(남김)))
 
-    분석하고_출력하기(남김, 설정)
+    if 옵션.monthly:
+        월별_비교(남김, 설정["단위"])
+    else:
+        분석하고_출력하기(남김, 설정)
 
 
 if __name__ == "__main__":
